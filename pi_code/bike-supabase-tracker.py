@@ -56,7 +56,7 @@ session = gps.gps(mode=gps.WATCH_ENABLE | gps.WATCH_NEWSTYLE)
 report = session.next()
 
 # Initialize DB
-DB_PATH = "bike_tracker.db"
+DB_PATH = "bike-tracker.db"
 
 
 def create_trip(start_time):
