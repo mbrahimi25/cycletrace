@@ -1,10 +1,10 @@
-# Cycletrace frontend
+# Cycletrace
 
 A React + Leaflet ride archive that reads `trips` and `gps_points` from Supabase. Select a trip to draw its GPS route and download it as GeoJSON.
 
 You can find my blog post about my journey in creating Cycletrace here: [mbrahimi.social](https://www.mbrahimi.social/bike-tracker)
 
-## Run locally
+## Run frontend locally
 
 1. Install Node.js 20.19+ or 22.12+.
 2. Install dependencies with `npm install`.
