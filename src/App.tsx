@@ -72,12 +72,14 @@ function downloadGeoJson(trip: Trip, points: GpsPoint[]) {
 
 export default function App() {
   const [trips, setTrips] = useState<Trip[]>([])
-  const [selectedTripId, setSelectedTripId] = useState<number | null>(null)
+  const [selectedTripIds, setSelectedTripIds] = useState<number[]>([])
   const [points, setPoints] = useState<GpsPoint[]>([])
   const [tripsLoading, setTripsLoading] = useState(true)
   const [pointsLoading, setPointsLoading] = useState(false)
   const [tripsError, setTripsError] = useState<string | null>(null)
   const [pointsError, setPointsError] = useState<string | null>(null)
+  const [showH3, setShowH3] = useState(false)
+  const [h3Resolution, setH3Resolution] = useState(9)
 
   const loadTrips = useCallback(async () => {
     if (!supabase) {
@@ -95,11 +97,15 @@ export default function App() {
     if (error) {
       setTripsError(error.message)
       setTrips([])
-      setSelectedTripId(null)
+      setSelectedTripIds([])
     } else {
       const results = (data ?? []) as Trip[]
       setTrips(results)
-      setSelectedTripId((current) => results.some((trip) => trip.id === current) ? current : results[0]?.id ?? null)
+      setSelectedTripIds((current) => {
+        const next = current.filter((id) => results.some((trip) => trip.id === id))
+        const chosen = next.length ? next : results.slice(0, 1).map((trip) => trip.id)
+        return chosen
+      })
     }
     setTripsLoading(false)
   }, [])
@@ -110,23 +116,25 @@ export default function App() {
     let cancelled = false
     setPoints([])
     setPointsError(null)
-    if (selectedTripId === null) {
+    if (selectedTripIds.length === 0) {
       setPointsLoading(false)
       return () => { cancelled = true }
     }
     setPointsLoading(true)
-    void fetchAllPoints(selectedTripId).then((results) => {
-      if (!cancelled) setPoints(results)
+    void Promise.all(selectedTripIds.map((tripId) => fetchAllPoints(tripId))).then((results) => {
+      if (!cancelled) setPoints(results.flat())
     }).catch((error: unknown) => {
       if (!cancelled) setPointsError(error instanceof Error ? error.message : 'Could not load GPS points.')
     }).finally(() => {
       if (!cancelled) setPointsLoading(false)
     })
     return () => { cancelled = true }
-  }, [selectedTripId])
+  }, [selectedTripIds])
 
-  const selectedTrip = trips.find((trip) => trip.id === selectedTripId) ?? null
+  const selectedTrip = trips.find((trip) => trip.id === selectedTripIds[0]) ?? null
+  const selectedTrips = trips.filter((trip) => selectedTripIds.includes(trip.id))
   const validPoints = useMemo(() => points.filter(isValidCoordinate), [points])
+  const routes = selectedTrips.map((trip) => ({ trip, points: validPoints.filter((point) => point.trip_id === trip.id) }))
   const invalidPointCount = points.length - validPoints.length
   const averageSpeedKmh = useMemo(() => {
     const speeds = points
@@ -166,7 +174,7 @@ export default function App() {
             <span className="trip-count">{trips.length.toString().padStart(2, '0')} TRIPS</span>
           </div>
 
-          <label htmlFor="trip-select" className="field-label">SELECT A TRIP</label>
+          <label className="field-label">SELECT RIDES TO MAP</label>
           {tripsLoading ? (
             <div className="state-card" role="status"><span className="spinner" /> Loading your trips…</div>
           ) : !isSupabaseConfigured ? (
@@ -181,9 +189,15 @@ export default function App() {
           ) : trips.length === 0 ? (
             <div className="state-card"><strong>No rides yet</strong><span>Trips will show up here after your first ride is recorded.</span></div>
           ) : (
-            <select id="trip-select" className="trip-select" value={selectedTripId ?? ''} onChange={(event) => setSelectedTripId(Number(event.target.value))}>
-              {trips.map((trip) => <option key={trip.id} value={trip.id}>{formatDate(trip.start_time)} · Ride #{trip.id}</option>)}
-            </select>
+            <div className="trip-picker" aria-label="Select rides to map">
+              {trips.map((trip) => <label className="trip-option" key={trip.id}>
+                <input type="checkbox" checked={selectedTripIds.includes(trip.id)} onChange={(event) => {
+                  const next = event.target.checked ? [...selectedTripIds, trip.id] : selectedTripIds.filter((id) => id !== trip.id)
+                  setSelectedTripIds(next)
+                }} />
+                <span>{formatDate(trip.start_time)} · Ride #{trip.id}</span>
+              </label>)}
+            </div>
           )}
 
           {selectedTrip && !tripsError && (
@@ -220,24 +234,27 @@ export default function App() {
             {selectedTrip && <span>{validPoints.length.toLocaleString()} {validPoints.length === 1 ? 'POINT' : 'POINTS'}</span>}
           </div>
           <div className="map-frame">
-            <TripMap points={validPoints} />
+            <TripMap routes={routes} showH3={showH3} h3Resolution={h3Resolution} />
             {!isSupabaseConfigured && (
               <div className="map-empty"><span className="map-empty-mark">⌁</span><strong>Connect Supabase to begin.</strong><span>Add your project URL and publishable key to .env.local.</span></div>
             )}
             {isSupabaseConfigured && !tripsLoading && !tripsError && trips.length === 0 && (
               <div className="map-empty"><span className="map-empty-mark">⌁</span><strong>Your map starts here.</strong><span>Record a ride to see your first route.</span></div>
             )}
-            {selectedTrip && !pointsLoading && !pointsError && points.length === 0 && (
+            {selectedTripIds.length > 0 && !pointsLoading && !pointsError && points.length === 0 && (
               <div className="map-empty"><span className="map-empty-mark">⌁</span><strong>No GPS points yet.</strong><span>This trip doesn’t have a recorded route.</span></div>
             )}
             {selectedTrip && !pointsLoading && !pointsError && points.length > 0 && validPoints.length === 0 && (
               <div className="map-empty"><span className="map-empty-mark">⌁</span><strong>No mappable coordinates.</strong><span>The recorded locations are outside the valid latitude and longitude ranges.</span></div>
             )}
-            {selectedTrip && pointsLoading && <div className="map-message" role="status"><span className="spinner" /> Loading route…</div>}
+            {selectedTripIds.length > 0 && pointsLoading && <div className="map-message" role="status"><span className="spinner" /> Loading routes…</div>}
             {selectedTrip && pointsError && <div className="map-message state-error" role="alert"><strong>Couldn’t load route</strong><span>{pointsError}</span></div>}
             {invalidPointCount > 0 && validPoints.length > 0 && <div className="map-warning" role="status">{invalidPointCount} invalid {invalidPointCount === 1 ? 'location was' : 'locations were'} skipped.</div>}
           </div>
-          <div className="map-caption"><span>GPS TRACE <i>·</i> {validPoints.length.toLocaleString()} LOCATIONS</span><span>OPENSTREETMAP <i>·</i> LEAFLET</span></div>
+          <div className="map-caption"><span>GPS TRACE <i>·</i> {validPoints.length.toLocaleString()} LOCATIONS</span><div className="map-tools">
+            {showH3 && <label className="resolution-control" htmlFor="h3-resolution">H3 RES {h3Resolution}<input id="h3-resolution" type="range" min="0" max="15" value={h3Resolution} onChange={(event) => setH3Resolution(Number(event.target.value))} aria-label={`H3 resolution ${h3Resolution}`} /></label>}
+            <button className={`h3-toggle${showH3 ? ' active' : ''}`} type="button" aria-pressed={showH3} onClick={() => setShowH3((enabled) => !enabled)}>H3 CELLS {showH3 ? 'ON' : 'OFF'}</button>
+          </div></div>
         </div>
       </section>
 
