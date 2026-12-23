@@ -156,7 +156,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#home" aria-label="Cycletrace home">
-          <span>Cycletrace</span>
+          <span>Cycletrace - By Mohamed Brahimi</span>
         </a>
 
         <a className="brand" href="https://github.com/mbrahimi25/cycletrace" aria-label="Cycletrace home">
@@ -189,6 +189,13 @@ export default function App() {
           ) : trips.length === 0 ? (
             <div className="state-card"><strong>No rides yet</strong><span>Trips will show up here after your first ride is recorded.</span></div>
           ) : (
+            <>
+            <div className="trip-picker-heading">
+              <span>{selectedTripIds.length} of {trips.length} selected</span>
+              <button className="text-button" type="button" onClick={() => setSelectedTripIds(selectedTripIds.length === trips.length ? [] : trips.map((trip) => trip.id))}>
+                {selectedTripIds.length === trips.length ? 'Deselect all' : 'Select all'}
+              </button>
+            </div>
             <div className="trip-picker" aria-label="Select rides to map">
               {trips.map((trip) => <label className="trip-option" key={trip.id}>
                 <input type="checkbox" checked={selectedTripIds.includes(trip.id)} onChange={(event) => {
@@ -198,14 +205,19 @@ export default function App() {
                 <span>{formatDate(trip.start_time)} · Ride #{trip.id}</span>
               </label>)}
             </div>
+            </>
           )}
 
           {selectedTrip && !tripsError && (
             <>
               <div className="selected-trip">
-                <p className="eyebrow">CURRENTLY EXPLORING</p>
-                <p className="selected-date">{formatDate(selectedTrip.start_time)}</p>
-                <p className="selected-id">RIDE #{selectedTrip.id}</p>
+                <p className="eyebrow">{selectedTrips.length > 1 ? `CURRENTLY EXPLORING · ${selectedTrips.length} RIDES` : 'CURRENTLY EXPLORING'}</p>
+                {selectedTrips.length === 1 ? <>
+                  <p className="selected-date">{formatDate(selectedTrip.start_time)}</p>
+                  <p className="selected-id">RIDE #{selectedTrip.id}</p>
+                </> : <div className="selected-rides">
+                  {selectedTrips.map((trip) => <p className="selected-id" key={trip.id}>{formatDate(trip.start_time)} · RIDE #{trip.id}</p>)}
+                </div>}
               </div>
               <div className="trip-stats">
                 <div><span>GPS POINTS</span><strong>{validPoints.length.toLocaleString()}</strong></div>
@@ -252,15 +264,11 @@ export default function App() {
             {invalidPointCount > 0 && validPoints.length > 0 && <div className="map-warning" role="status">{invalidPointCount} invalid {invalidPointCount === 1 ? 'location was' : 'locations were'} skipped.</div>}
           </div>
           <div className="map-caption"><span>GPS TRACE <i>·</i> {validPoints.length.toLocaleString()} LOCATIONS</span><div className="map-tools">
-            {showH3 && <label className="resolution-control" htmlFor="h3-resolution">H3 RES {h3Resolution}<input id="h3-resolution" type="range" min="0" max="15" value={h3Resolution} onChange={(event) => setH3Resolution(Number(event.target.value))} aria-label={`H3 resolution ${h3Resolution}`} /></label>}
+            {showH3 && <label className="resolution-control" htmlFor="h3-resolution">H3 RES {h3Resolution}<input id="h3-resolution" type="range" min="7" max="11" value={h3Resolution} onChange={(event) => setH3Resolution(Number(event.target.value))} aria-label={`H3 resolution ${h3Resolution}`} /></label>}
             <button className={`h3-toggle${showH3 ? ' active' : ''}`} type="button" aria-pressed={showH3} onClick={() => setShowH3((enabled) => !enabled)}>H3 CELLS {showH3 ? 'ON' : 'OFF'}</button>
           </div></div>
         </div>
       </section>
-
-      <footer className="page-footer">
-        <span>Cycletrace - Mohamed Brahimi</span>
-      </footer>
     </main>
   )
 }

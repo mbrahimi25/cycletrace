@@ -29,6 +29,7 @@ export default function TripMap({ routes, showH3 = false, h3Resolution = 9 }: { 
       cells.set(cell, (cells.get(cell) ?? 0) + 1)
     }
   }
+  const cellColor = (count: number) => count >= 1800 ? '#315d43' : count >= 600 ? '#4d8059' : count >= 120 ? '#72a37a' : count >= 30 ? '#a9c6a4' : '#dce9d5'
 
   return (
     <MapContainer center={center} zoom={positions.length ? 13 : 11} scrollWheelZoom className="map-canvas">
@@ -38,10 +39,14 @@ export default function TripMap({ routes, showH3 = false, h3Resolution = 9 }: { 
       />
       {[...cells].map(([cell, count]) => {
         const boundary = cellToBoundary(cell) as [number, number][]
-        return <Polygon key={cell} positions={boundary} pathOptions={{ color: '#426b52', weight: 1.5, opacity: 0.85, fillColor: '#72a37a', fillOpacity: 0.28 }}>
+        return <Polygon key={cell} positions={boundary} pathOptions={{ color: '#426b52', weight: 1.5, opacity: 0.85, fillColor: cellColor(count), fillOpacity: 0.8 }}>
           <Popup>{count.toLocaleString()} GPS {count === 1 ? 'point' : 'points'} in this H3 cell<br />Resolution {h3Resolution}</Popup>
         </Polygon>
       })}
+      {showH3 && <div className="h3-legend" aria-label="GPS points per H3 cell">
+        <strong>GPS POINTS / CELL</strong>
+        {[['#dce9d5', '1–29 (under 30 sec)'], ['#a9c6a4', '30–119 (30 sec–2 min)'], ['#72a37a', '120–599 (2–10 min)'], ['#4d8059', '600–1,799 (10–30 min)'], ['#315d43', '1,800+ (30+ min)']].map(([color, label]) => <span key={label}><i style={{ backgroundColor: color }} />{label}</span>)}
+      </div>}
       {!showH3 && routes.map((route, index) => {
         const routePositions = route.points.map((point) => [point.latitude, point.longitude] as [number, number])
         const color = ['#d64a3b', '#2877a8', '#8a5aa8', '#bd7726', '#26866d', '#cb4f8b'][index % 6]
