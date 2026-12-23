@@ -92,6 +92,8 @@ h2 { font-size: 19px; margin: 0; letter-spacing: -.04em; font-weight: 600; }
 .h3-toggle.active { background: #315d43; border-color: #315d43; color: #fff; }
 .resolution-control { display: flex; align-items: center; gap: 8px; color: #626d61; font: 8px var(--mono); letter-spacing: .04em; white-space: nowrap; }
 .resolution-control input { width: 100px; accent-color: #426b52; }
+.empty-h3-control { display: flex; align-items: center; gap: 5px; color: #626d61; font: 8px var(--mono); letter-spacing: .04em; white-space: nowrap; cursor: pointer; }
+.empty-h3-control input { margin: 0; accent-color: #426b52; }
 .route-pin { background: transparent; border: 0; }
 .route-pin span { display: block; width: 14px; height: 14px; border: 3px solid white; border-radius: 50%; background: #176c55; box-shadow: 0 1px 6px #16251b88; }
 .route-pin-end span { background: #d57c4e; }
@@ -118,6 +120,7 @@ h2 { font-size: 19px; margin: 0; letter-spacing: -.04em; font-weight: 600; }
   .map-tools { gap: 6px; }
   .resolution-control { gap: 4px; }
   .resolution-control input { width: 66px; }
+  .empty-h3-control { font-size: 7px; }
   .h3-toggle { padding: 6px; font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {

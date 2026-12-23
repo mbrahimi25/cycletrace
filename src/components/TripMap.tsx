@@ -1,7 +1,7 @@
-import { Fragment, useEffect } from 'react'
-import { MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
-import { cellToBoundary, latLngToCell } from 'h3-js'
+import { cellToBoundary, latLngToCell, polygonToCells } from 'h3-js'
 import type { GpsPoint } from '../types'
 
 function FitRoute({ positions }: { positions: [number, number][] }) {
@@ -18,9 +18,26 @@ function FitRoute({ positions }: { positions: [number, number][] }) {
   return null
 }
 
-export default function TripMap({ routes, showH3 = false, h3Resolution = 9 }: { routes: { trip: { id: number }; points: GpsPoint[] }[]; showH3?: boolean; h3Resolution?: number }) {
-  const points = routes.flatMap((route) => route.points)
-  const positions = points.map((point) => [point.latitude, point.longitude] as [number, number])
+function VisibleBounds({ onBoundsChange }: { onBoundsChange: (bounds: L.LatLngBounds) => void }) {
+  const map = useMapEvents({ moveend: () => onBoundsChange(map.getBounds()), zoomend: () => onBoundsChange(map.getBounds()) })
+  useEffect(() => { onBoundsChange(map.getBounds()) }, [map, onBoundsChange])
+  return null
+}
+
+function EmptyCellsZoomLimit({ active, resolution }: { active: boolean; resolution: number }) {
+  const map = useMap()
+
+  useEffect(() => {
+    map.setMinZoom(active ? 12 + (resolution - 9) * 2 : 0)
+  }, [active, map, resolution])
+
+  return null
+}
+
+export default function TripMap({ routes, showH3 = false, showEmptyH3 = false, h3Resolution = 9 }: { routes: { trip: { id: number }; points: GpsPoint[] }[]; showH3?: boolean; showEmptyH3?: boolean; h3Resolution?: number }) {
+  const [visibleBounds, setVisibleBounds] = useState<L.LatLngBounds | null>(null)
+  const points = useMemo(() => routes.flatMap((route) => route.points), [routes])
+  const positions = useMemo(() => points.map((point) => [point.latitude, point.longitude] as [number, number]), [points])
   const center: [number, number] = positions[0] ?? [43.6532, -79.3832]
   const cells = new Map<string, number>()
   if (showH3) {
@@ -30,6 +47,15 @@ export default function TripMap({ routes, showH3 = false, h3Resolution = 9 }: { 
     }
   }
   const cellColor = (count: number) => count >= 1800 ? '#315d43' : count >= 600 ? '#4d8059' : count >= 120 ? '#72a37a' : count >= 30 ? '#a9c6a4' : '#dce9d5'
+  const emptyCellBoundaries = showH3 && showEmptyH3 && visibleBounds
+    ? polygonToCells([[
+      [visibleBounds.getWest(), visibleBounds.getSouth()],
+      [visibleBounds.getEast(), visibleBounds.getSouth()],
+      [visibleBounds.getEast(), visibleBounds.getNorth()],
+      [visibleBounds.getWest(), visibleBounds.getNorth()],
+      [visibleBounds.getWest(), visibleBounds.getSouth()],
+    ]], h3Resolution, true).filter((cell) => !cells.has(cell)).map((cell) => cellToBoundary(cell) as [number, number][])
+    : []
 
   return (
     <MapContainer center={center} zoom={positions.length ? 13 : 11} scrollWheelZoom className="map-canvas">
@@ -37,6 +63,9 @@ export default function TripMap({ routes, showH3 = false, h3Resolution = 9 }: { 
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; CARTO'
         url={`https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=${import.meta.env.CARTO_BASEMAPS_API_KEY}`}
       />
+      <EmptyCellsZoomLimit active={showH3 && showEmptyH3} resolution={h3Resolution} />
+      {showH3 && showEmptyH3 && <VisibleBounds onBoundsChange={setVisibleBounds} />}
+      {emptyCellBoundaries.length > 0 && <Polygon positions={emptyCellBoundaries} pathOptions={{ color: '#426b52', weight: 1, opacity: 0.45, fillOpacity: 0, interactive: false }} />}
       {[...cells].map(([cell, count]) => {
         const boundary = cellToBoundary(cell) as [number, number][]
         return <Polygon key={cell} positions={boundary} pathOptions={{ color: '#426b52', weight: 1.5, opacity: 0.85, fillColor: cellColor(count), fillOpacity: 0.8 }}>

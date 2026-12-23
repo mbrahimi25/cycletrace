@@ -80,6 +80,7 @@ export default function App() {
   const [pointsError, setPointsError] = useState<string | null>(null)
   const [showH3, setShowH3] = useState(false)
   const [h3Resolution, setH3Resolution] = useState(9)
+  const [showEmptyH3, setShowEmptyH3] = useState(false)
 
   const loadTrips = useCallback(async () => {
     if (!supabase) {
@@ -246,7 +247,7 @@ export default function App() {
             {selectedTrip && <span>{validPoints.length.toLocaleString()} {validPoints.length === 1 ? 'POINT' : 'POINTS'}</span>}
           </div>
           <div className="map-frame">
-            <TripMap routes={routes} showH3={showH3} h3Resolution={h3Resolution} />
+            <TripMap routes={routes} showH3={showH3} showEmptyH3={showEmptyH3} h3Resolution={h3Resolution} />
             {!isSupabaseConfigured && (
               <div className="map-empty"><span className="map-empty-mark">⌁</span><strong>Connect Supabase to begin.</strong><span>Add your project URL and publishable key to .env.local.</span></div>
             )}
@@ -265,6 +266,7 @@ export default function App() {
           </div>
           <div className="map-caption"><span>GPS TRACE <i>·</i> {validPoints.length.toLocaleString()} LOCATIONS</span><div className="map-tools">
             {showH3 && <label className="resolution-control" htmlFor="h3-resolution">H3 RES {h3Resolution}<input id="h3-resolution" type="range" min="7" max="11" value={h3Resolution} onChange={(event) => setH3Resolution(Number(event.target.value))} aria-label={`H3 resolution ${h3Resolution}`} /></label>}
+            {showH3 && <label className="empty-h3-control"><input type="checkbox" checked={showEmptyH3} onChange={(event) => setShowEmptyH3(event.target.checked)} /> SHOW EMPTY CELLS</label>}
             <button className={`h3-toggle${showH3 ? ' active' : ''}`} type="button" aria-pressed={showH3} onClick={() => setShowH3((enabled) => !enabled)}>H3 CELLS {showH3 ? 'ON' : 'OFF'}</button>
           </div></div>
         </div>
