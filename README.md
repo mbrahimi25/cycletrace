@@ -2,7 +2,7 @@
 
 A React + Leaflet ride archive that reads `trips` and `gps_points` from Supabase. Select a trip to draw its GPS route and download it as GeoJSON.
 
-You can find my blog post about my journey in creating Cycletrace here: [mbrahimi.social](https://www.mbrahimi.social/bike-tracker)
+You can find my blog post about my journey in creating Cycletrace here: [mbrahimi.com/bike-tracker](https://www.mbrahimi.com/bike-tracker)
 
 ## Run frontend locally
 
