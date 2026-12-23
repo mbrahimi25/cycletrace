@@ -4,7 +4,7 @@ import L from 'leaflet'
 import { cellToBoundary, latLngToCell, polygonToCells } from 'h3-js'
 import type { GpsPoint } from '../types'
 
-function FitRoute({ positions }: { positions: [number, number][] }) {
+function FitRoute({ positions, positionsKey }: { positions: [number, number][]; positionsKey: string }) {
   const map = useMap()
 
   useEffect(() => {
@@ -13,7 +13,7 @@ function FitRoute({ positions }: { positions: [number, number][] }) {
     } else if (positions.length > 1) {
       map.fitBounds(L.latLngBounds(positions), { padding: [48, 48], maxZoom: 16, animate: true })
     }
-  }, [map, positions])
+  }, [map, positionsKey])
 
   return null
 }
@@ -38,6 +38,7 @@ export default function TripMap({ routes, showH3 = false, showEmptyH3 = false, h
   const [visibleBounds, setVisibleBounds] = useState<L.LatLngBounds | null>(null)
   const points = useMemo(() => routes.flatMap((route) => route.points), [routes])
   const positions = useMemo(() => points.map((point) => [point.latitude, point.longitude] as [number, number]), [points])
+  const positionsKey = points.map((point) => `${point.latitude},${point.longitude}`).join(';')
   const center: [number, number] = positions[0] ?? [43.6532, -79.3832]
   const cells = new Map<string, number>()
   if (showH3) {
@@ -87,7 +88,7 @@ export default function TripMap({ routes, showH3 = false, showEmptyH3 = false, h
           {routePositions.length > 1 && <Marker position={routePositions[routePositions.length - 1]} icon={endIcon}><Popup>Ride #{route.trip.id} · finish</Popup></Marker>}
         </Fragment>
       })}
-      {positions.length > 0 && <FitRoute positions={positions} />}
+      {positions.length > 0 && <FitRoute positions={positions} positionsKey={positionsKey} />}
     </MapContainer>
   )
 }
